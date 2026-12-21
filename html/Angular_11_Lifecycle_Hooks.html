@@ -1,0 +1,391 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Angular Lifecycle Hooks</title>
+<style>
+  @page { size: A4; margin: 16mm 14mm 18mm 14mm; }
+  * { box-sizing: border-box; }
+  body {
+    font-family: 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
+    color: #222; font-size: 11.2px; line-height: 1.5; margin: 0;
+  }
+  h1 {
+    background: #c0392b; color: #fff; margin: 0 0 4px 0;
+    padding: 16px 18px; border-radius: 8px; font-size: 22px;
+  }
+  .subtitle { color: #7b241c; font-size: 12px; margin: 0 0 16px 2px; font-weight: 600; }
+  h2 {
+    background: #c0392b; color: #fff; padding: 8px 12px; border-radius: 6px;
+    font-size: 15px; margin: 22px 0 10px 0;
+  }
+  h3 { color: #a93226; font-size: 13px; margin: 16px 0 6px 0; }
+  p { margin: 7px 0; }
+  code {
+    background: #f4e6e4; color: #922b21; padding: 1px 5px; border-radius: 4px;
+    font-family: 'Consolas', 'Courier New', monospace; font-size: 10.5px;
+  }
+  pre {
+    background: #1e1e1e; color: #e6e6e6; padding: 12px 14px; border-radius: 6px;
+    font-family: 'Consolas', 'Courier New', monospace; font-size: 10px;
+    line-height: 1.45; overflow-x: auto; white-space: pre; margin: 8px 0;
+  }
+  pre code { background: none; color: inherit; padding: 0; }
+  .cmt { color: #6a9955; }
+  .kw  { color: #569cd6; }
+  .str { color: #ce9178; }
+  .fn  { color: #dcdcaa; }
+  table { border-collapse: collapse; width: 100%; margin: 10px 0; font-size: 10.5px; }
+  th, td { border: 1px solid #d5b3ae; padding: 6px 9px; text-align: left; vertical-align: top; }
+  th { background: #c0392b; color: #fff; }
+  tr:nth-child(even) td { background: #fbf2f1; }
+  .callout {
+    border-left: 5px solid #5a2d82; background: #f3eefa;
+    padding: 9px 13px; border-radius: 0 6px 6px 0; margin: 11px 0;
+  }
+  .callout .tag { color: #5a2d82; font-weight: 700; font-size: 10px; letter-spacing: .4px;
+    text-transform: uppercase; display: block; margin-bottom: 3px; }
+  .tie {
+    border-left: 5px solid #1f6f43; background: #eef7f1;
+    padding: 9px 13px; border-radius: 0 6px 6px 0; margin: 11px 0;
+  }
+  .tie .tag { color: #1f6f43; font-weight: 700; font-size: 10px; letter-spacing: .4px;
+    text-transform: uppercase; display: block; margin-bottom: 3px; }
+  .warn {
+    border-left: 5px solid #c0392b; background: #fdecea;
+    padding: 9px 13px; border-radius: 0 6px 6px 0; margin: 11px 0;
+  }
+  .warn .tag { color: #c0392b; font-weight: 700; font-size: 10px; letter-spacing: .4px;
+    text-transform: uppercase; display: block; margin-bottom: 3px; }
+  .step {
+    display: inline-block; background: #c0392b; color: #fff; font-weight: 700;
+    border-radius: 50%; width: 19px; height: 19px; text-align: center;
+    line-height: 19px; font-size: 11px; margin-right: 7px;
+  }
+  .ascii {
+    background: #fbf2f1; border: 1px dashed #c0392b; border-radius: 6px;
+    padding: 10px 12px; font-family: 'Consolas','Courier New',monospace;
+    font-size: 9.6px; line-height: 1.35; white-space: pre; overflow-x: auto; color: #512e2a;
+  }
+  .recap th { background: #7b241c; }
+  ul, ol { margin: 6px 0 6px 0; padding-left: 20px; }
+  li { margin: 3px 0; }
+  .pb { page-break-before: always; }
+  .lead { font-size: 11.5px; }
+  .hw { background:#fdecea; border:1px solid #c0392b; border-radius:6px; padding:10px 14px; }
+</style>
+</head>
+<body>
+
+<h1>Angular Component Lifecycle Hooks</h1>
+<p class="subtitle">College Management frontend · ngOnInit · ngOnChanges · ngOnDestroy (and the rest)</p>
+
+<p class="lead">Every Angular component has a <strong>life</strong>: it is created, its inputs arrive,
+Angular draws it on screen, it updates again and again as data changes, and finally it is destroyed
+when you navigate away. <strong>Lifecycle hooks</strong> are methods Angular calls <em>for you</em> at
+each of these moments — you just implement the ones you care about. You have already been using one
+(<code>ngOnInit</code>) on every page so far. Now we name the whole family and, more importantly, learn
+<code>ngOnDestroy</code> — the hook that stops your app leaking memory.</p>
+
+<div class="callout">
+  <span class="tag">C# Parallel</span>
+  Think of hooks like the <strong>lifecycle methods of an ASP.NET controller or a class</strong>:
+  a constructor runs first (cheap wiring only), then framework "events" fire at defined points —
+  much like <code>OnActionExecuting</code> / <code>OnActionExecuted</code> filters, or
+  <code>IDisposable.Dispose()</code> cleaning up at the end. <code>ngOnDestroy</code> is Angular's
+  <code>Dispose()</code>.
+</div>
+
+<h2>1. Constructor vs ngOnInit — the first thing to get right</h2>
+
+<p>A component class has a normal <strong>constructor</strong>, and Angular also calls
+<code>ngOnInit</code>. New students always ask: "why not just put everything in the constructor?"</p>
+
+<table>
+  <tr><th>Constructor</th><th>ngOnInit</th></tr>
+  <tr>
+    <td>Runs when the class is <em>instantiated</em>. Angular hasn't set up <code>@Input</code>
+    values or the view yet.</td>
+    <td>Runs <em>after</em> Angular has wired inputs and is ready. The safe place for real work.</td>
+  </tr>
+  <tr>
+    <td>Use ONLY for <strong>dependency injection</strong> — receiving services.</td>
+    <td>Use for <strong>startup logic</strong>: load data, set up subscriptions.</td>
+  </tr>
+</table>
+
+<pre><code><span class="kw">export class</span> <span class="fn">StudentDetailComponent</span> <span class="kw">implements</span> OnInit {
+  student?: Student;
+
+  <span class="cmt">// constructor = just receive services (DI). No HTTP calls here.</span>
+  <span class="kw">constructor</span>(<span class="kw">private</span> studentService: StudentService) { }
+
+  <span class="cmt">// ngOnInit = the real startup work</span>
+  <span class="fn">ngOnInit</span>(): <span class="kw">void</span> {
+    <span class="kw">this</span>.studentService.<span class="fn">getById</span>(5).<span class="fn">subscribe</span>(s =&gt; <span class="kw">this</span>.student = s);
+  }
+}</code></pre>
+
+<div class="callout">
+  <span class="tag">Interview</span>
+  <strong>Q: Difference between constructor and ngOnInit?</strong><br>
+  The constructor is a TypeScript/JS language feature used for dependency injection; it runs before
+  Angular has resolved <code>@Input</code> properties. <code>ngOnInit</code> is an Angular lifecycle
+  hook that runs <em>once</em> after the first <code>ngOnChanges</code>, when inputs are set — so data
+  loading and initialization belong there, not in the constructor.
+</div>
+
+<h2>2. The hook sequence — the order they fire</h2>
+
+<p>You implement a hook by adding its method (and, by convention, its interface). Here is the full
+order Angular calls them in:</p>
+
+<div class="ascii">  COMPONENT IS CREATED
+        │
+        ▼
+  constructor()              ← DI only
+        │
+        ▼
+  ngOnChanges()              ← @Input value(s) set / changed   (fires BEFORE ngOnInit, and again on every input change)
+        │
+        ▼
+  ngOnInit()                 ← run ONCE. Load data here.
+        │
+        ▼
+  ngDoCheck()                ← custom change detection (rarely used)
+        │
+   ┌────┴─────────────┐
+   ▼                  ▼
+  ngAfterContentInit / ngAfterContentChecked      ← projected &lt;ng-content&gt; ready
+  ngAfterViewInit    / ngAfterViewChecked         ← this component's view + @ViewChild ready
+        │
+        ▼
+  ...component lives, updates, re-checks...
+        │
+        ▼
+  ngOnDestroy()              ← component removed. CLEAN UP here.</div>
+
+<p>You will <strong>not</strong> implement all of these. In day-to-day work you mostly use three:
+<code>ngOnInit</code>, <code>ngOnChanges</code>, and <code>ngOnDestroy</code>. The rest are
+awareness-level — know they exist and what they're for.</p>
+
+<table>
+  <tr><th>Hook</th><th>Fires when</th><th>How often</th><th>You use it?</th></tr>
+  <tr><td><code>ngOnChanges</code></td><td>An <code>@Input</code> value is set or changes</td><td>Every input change</td><td>Sometimes</td></tr>
+  <tr><td><code>ngOnInit</code></td><td>After first inputs are set</td><td>Once</td><td><strong>Always</strong></td></tr>
+  <tr><td><code>ngDoCheck</code></td><td>Every change-detection run</td><td>Very often</td><td>Rarely</td></tr>
+  <tr><td><code>ngAfterContentInit</code></td><td>Projected content initialised</td><td>Once</td><td>Rarely</td></tr>
+  <tr><td><code>ngAfterViewInit</code></td><td>View + child views ready (<code>@ViewChild</code>)</td><td>Once</td><td>Occasionally</td></tr>
+  <tr><td><code>ngOnDestroy</code></td><td>Component is destroyed</td><td>Once</td><td><strong>Often</strong></td></tr>
+</table>
+
+<h2 class="pb">3. ngOnInit — the workhorse (you already know this)</h2>
+
+<p>Every page you have built loads its data in <code>ngOnInit</code>. The Student List, the Student
+Detail, search, pagination — all of them. It runs <strong>once</strong>, after inputs are ready, which
+makes it the correct home for the first data load.</p>
+
+<pre><code><span class="fn">ngOnInit</span>(): <span class="kw">void</span> {
+  <span class="kw">this</span>.<span class="fn">loadPage</span>();                 <span class="cmt">// fetch the first page of students</span>
+}</code></pre>
+
+<div class="tie">
+  <span class="tag">Project Tie-in</span>
+  Nothing new to build here — this is the hook behind every College screen so far. We are simply
+  giving the pattern its proper name and placing it inside the full family.
+</div>
+
+<h2>4. ngOnChanges — reacting when an @Input changes</h2>
+
+<p>Remember the reusable <code>&lt;app-student-card&gt;</code> from the Component Communication topic?
+A parent passes a student into it with <code>@Input</code>. If the parent later swaps that student for
+a different one, <strong>ngOnChanges</strong> is how the child notices and reacts.</p>
+
+<pre><code><span class="kw">import</span> { Component, Input, OnChanges, SimpleChanges } <span class="kw">from</span> <span class="str">'@angular/core'</span>;
+
+@Component({ selector: <span class="str">'app-student-card'</span>, <span class="cmt">/* ... */</span> })
+<span class="kw">export class</span> <span class="fn">StudentCardComponent</span> <span class="kw">implements</span> OnChanges {
+  @Input() student!: Student;
+
+  <span class="fn">ngOnChanges</span>(changes: SimpleChanges): <span class="kw">void</span> {
+    <span class="kw">if</span> (changes[<span class="str">'student'</span>]) {
+      <span class="kw">const</span> c = changes[<span class="str">'student'</span>];
+      console.<span class="fn">log</span>(<span class="str">'previous:'</span>, c.previousValue);  <span class="cmt">// old Student (or undefined on first set)</span>
+      console.<span class="fn">log</span>(<span class="str">'current :'</span>, c.currentValue);   <span class="cmt">// new Student</span>
+      console.<span class="fn">log</span>(<span class="str">'first time?'</span>, c.firstChange);  <span class="cmt">// true only on the initial set</span>
+    }
+  }
+}</code></pre>
+
+<p>Angular hands you a <code>SimpleChanges</code> object — a map keyed by the input name, each entry
+carrying <code>previousValue</code>, <code>currentValue</code>, and <code>firstChange</code>.</p>
+
+<div class="warn">
+  <span class="tag">Gotcha</span>
+  <code>ngOnChanges</code> only fires for <strong>@Input properties</strong>, and only when the
+  <em>reference</em> changes. If you mutate an object in place (e.g. <code>student.name = 'X'</code>)
+  without replacing the whole <code>student</code>, Angular does not see a new reference and
+  <code>ngOnChanges</code> will <strong>not</strong> fire. Pass a new object to trigger it.
+</div>
+
+<div class="callout">
+  <span class="tag">C# Parallel</span>
+  <code>ngOnChanges</code> is like a C# property <strong>setter</strong> that runs code whenever the
+  value is assigned — except Angular batches all input changes for the cycle and delivers them
+  together in one <code>SimpleChanges</code> dictionary.
+</div>
+
+<h2 class="pb">5. ngOnDestroy — the one that prevents memory leaks ⭐</h2>
+
+<p>This is the payoff of today's topic, and the reason we teach lifecycle <em>now</em> — right after
+you learned <strong>Observables</strong> and <code>subscribe()</code>. Here is the problem it solves.</p>
+
+<h3>The leak</h3>
+<p>When you <code>subscribe()</code> to an Observable, you open a live "channel" that keeps calling
+your <code>next</code> callback whenever new values arrive. If the component is destroyed (user
+navigates away) but that subscription is still open, the channel <strong>stays alive in memory</strong>,
+still holding a reference to your dead component. Do this on many screens and the app slowly bloats —
+a <strong>memory leak</strong>.</p>
+
+<div class="ascii">  WITHOUT cleanup                          WITH ngOnDestroy cleanup
+  ─────────────────                        ────────────────────────
+  open StudentList  → subscribe ──┐        open StudentList  → subscribe ──┐
+  leave to Detail   → (still live)│        leave to Detail   → unsubscribe ✓ (channel closed)
+  back to List      → subscribe ──┤        back to List      → subscribe ──┐
+  leave again       → (still live)│        leave again       → unsubscribe ✓
+                                  ▼                                        ▼
+            3 zombie subscriptions piling up            0 leaks — always exactly one</div>
+
+<h3>The fix — unsubscribe in ngOnDestroy</h3>
+
+<pre><code><span class="kw">import</span> { Component, OnInit, OnDestroy } <span class="kw">from</span> <span class="str">'@angular/core'</span>;
+<span class="kw">import</span> { Subscription } <span class="kw">from</span> <span class="str">'rxjs'</span>;
+
+<span class="kw">export class</span> <span class="fn">StudentListComponent</span> <span class="kw">implements</span> OnInit, OnDestroy {
+  students: Student[] = [];
+  <span class="kw">private</span> sub?: Subscription;              <span class="cmt">// hold onto the subscription</span>
+
+  <span class="kw">constructor</span>(<span class="kw">private</span> studentService: StudentService) { }
+
+  <span class="fn">ngOnInit</span>(): <span class="kw">void</span> {
+    <span class="kw">this</span>.sub = <span class="kw">this</span>.studentService.<span class="fn">getStudents</span>()
+      .<span class="fn">subscribe</span>(res =&gt; <span class="kw">this</span>.students = res.items);
+  }
+
+  <span class="fn">ngOnDestroy</span>(): <span class="kw">void</span> {
+    <span class="kw">this</span>.sub?.<span class="fn">unsubscribe</span>();              <span class="cmt">// close the channel when the component dies</span>
+  }
+}</code></pre>
+
+<h3>Cleaner for many subscriptions — the <code>takeUntil</code> pattern</h3>
+<p>When a component has several subscriptions, tracking each <code>Subscription</code> gets noisy. A
+tidy convention uses one "destroy" signal:</p>
+
+<pre><code><span class="kw">import</span> { Subject } <span class="kw">from</span> <span class="str">'rxjs'</span>;
+<span class="kw">import</span> { takeUntil } <span class="kw">from</span> <span class="str">'rxjs/operators'</span>;
+
+<span class="kw">private</span> destroy$ = <span class="kw">new</span> <span class="fn">Subject</span>&lt;<span class="kw">void</span>&gt;();
+
+<span class="fn">ngOnInit</span>(): <span class="kw">void</span> {
+  <span class="kw">this</span>.studentService.<span class="fn">getStudents</span>()
+    .<span class="fn">pipe</span>(<span class="fn">takeUntil</span>(<span class="kw">this</span>.destroy$))    <span class="cmt">// auto-unsubscribe when destroy$ emits</span>
+    .<span class="fn">subscribe</span>(res =&gt; <span class="kw">this</span>.students = res.items);
+}
+
+<span class="fn">ngOnDestroy</span>(): <span class="kw">void</span> {
+  <span class="kw">this</span>.destroy$.<span class="fn">next</span>();                  <span class="cmt">// fire the signal → all piped streams complete</span>
+  <span class="kw">this</span>.destroy$.<span class="fn">complete</span>();
+}</code></pre>
+
+<div class="callout">
+  <span class="tag">When you DON'T need to unsubscribe</span>
+  Two common cases clean up for you: (1) Angular's <strong><code>async</code> pipe</strong> in the
+  template unsubscribes automatically when the component is destroyed; (2) <code>HttpClient</code>
+  calls <strong>complete</strong> after one emission, so a bare <code>this.http.get(...).subscribe()</code>
+  is generally safe. You MUST unsubscribe from <strong>long-lived streams</strong>: router params,
+  <code>valueChanges</code> on forms, your own <code>Subject</code>s, <code>interval</code>/timers.
+</div>
+
+<div class="callout">
+  <span class="tag">C# Parallel</span>
+  <code>ngOnDestroy</code> ≈ <code>IDisposable.Dispose()</code>. Leaving a subscription open is like
+  never disposing a <code>StreamReader</code> or an event handler you <code>+=</code>'d — the GC can't
+  reclaim it because something still references it. <code>unsubscribe()</code> is your
+  <code>using</code> block closing.
+</div>
+
+<div class="tie">
+  <span class="tag">Project Tie-in</span>
+  In our College app the Student List subscribes to a <strong>debounced search Subject</strong> — a
+  genuinely long-lived stream. That is exactly the kind of subscription that must be torn down in
+  <code>ngOnDestroy</code>, so the search pipeline on a screen you left behind doesn't keep running.
+</div>
+
+<h2 class="pb">6. The view &amp; content hooks — awareness level</h2>
+
+<p>You rarely implement these, but you should recognise them in interviews and other people's code.</p>
+
+<table>
+  <tr><th>Hook</th><th>What it's for</th></tr>
+  <tr><td><code>ngAfterViewInit</code></td><td>Runs once after this component's template (and any
+    <code>@ViewChild</code> elements) are fully rendered. Use when you must touch a real DOM element —
+    e.g. focus an input, measure a chart, init a 3rd-party widget.</td></tr>
+  <tr><td><code>ngAfterViewChecked</code></td><td>After every re-check of the view. Hot path — keep it cheap.</td></tr>
+  <tr><td><code>ngAfterContentInit</code></td><td>After content projected via <code>&lt;ng-content&gt;</code> is ready.</td></tr>
+  <tr><td><code>ngAfterContentChecked</code></td><td>After each check of projected content.</td></tr>
+  <tr><td><code>ngDoCheck</code></td><td>A hook into every change-detection pass for custom dirty-checking. Advanced; avoid unless you truly need it.</td></tr>
+</table>
+
+<div class="warn">
+  <span class="tag">Gotcha</span>
+  Trying to read a <code>@ViewChild</code> element inside <code>ngOnInit</code> gives you
+  <code>undefined</code> — the view isn't drawn yet. Read it in <code>ngAfterViewInit</code> instead.
+</div>
+
+<h2>7. Full trace — a Student Detail page's life</h2>
+
+<div class="ascii">  User clicks a student link  →  /student/5
+  ─────────────────────────────────────────────
+  <span style="color:#c0392b">1</span>  constructor(route, studentService)      DI wired
+  <span style="color:#c0392b">2</span>  ngOnInit()                              read id=5, call getById(5), subscribe
+  <span style="color:#c0392b">3</span>  (HTTP returns)                          student set → Angular re-renders
+  <span style="color:#c0392b">4</span>  ngAfterViewInit()                       template now on screen
+       ... user reads the page ...
+  <span style="color:#c0392b">5</span>  user clicks "Back to list"              Angular destroys the component
+  <span style="color:#c0392b">6</span>  ngOnDestroy()                           unsubscribe → no leak</div>
+
+<h2>8. One-screen recap</h2>
+
+<table class="recap">
+  <tr><th>Hook</th><th>Remember it as</th><th>Typical use in our app</th></tr>
+  <tr><td><code>constructor</code></td><td>"Receive services"</td><td>Inject StudentService, ActivatedRoute</td></tr>
+  <tr><td><code>ngOnChanges</code></td><td>"@Input changed"</td><td>Student card reacts to a new student</td></tr>
+  <tr><td><code>ngOnInit</code> ⭐</td><td>"Load data (once)"</td><td>Fetch list / detail / first page</td></tr>
+  <tr><td><code>ngAfterViewInit</code></td><td>"DOM is ready"</td><td>Focus a field, init a widget</td></tr>
+  <tr><td><code>ngOnDestroy</code> ⭐</td><td>"Clean up"</td><td>Unsubscribe search / router streams</td></tr>
+</table>
+
+<p><strong>The 10-second takeaway:</strong> load in <code>ngOnInit</code>, clean up in
+<code>ngOnDestroy</code>, react to inputs in <code>ngOnChanges</code>. Everything else is awareness-level.</p>
+
+<h2>9. Homework (College domain)</h2>
+<div class="hw">
+<ol>
+  <li>Add <code>OnDestroy</code> to your <strong>StudentListComponent</strong>. Store the search
+  subscription and unsubscribe it in <code>ngOnDestroy</code>. Add a <code>console.log</code> in both
+  <code>ngOnInit</code> and <code>ngOnDestroy</code>, then navigate list → detail → list and watch the
+  order in the browser console.</li>
+  <li>In <strong>StudentCardComponent</strong>, implement <code>ngOnChanges</code> to log the previous
+  and current student <code>name</code> whenever the parent passes a new student. Prove the "mutate vs
+  replace" gotcha: mutate <code>student.name</code> in place (hook does NOT fire) vs assign a brand-new
+  student object (hook fires).</li>
+  <li>Convert the Student List to the <code>takeUntil(this.destroy$)</code> pattern so every
+  subscription is torn down by a single destroy signal.</li>
+  <li><em>Awareness:</em> add a <code>@ViewChild</code> reference to the search input and call
+  <code>.focus()</code> on it — first try it in <code>ngOnInit</code> (observe the error / undefined),
+  then move it to <code>ngAfterViewInit</code> (works).</li>
+</ol>
+</div>
+
+</body>
+</html>
