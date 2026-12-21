@@ -1,0 +1,9 @@
+# Local render/test noise
+html/_test.html
+outputs/_test.pdf
+
+# OS / editor
+Thumbs.db
+desktop.ini
+.DS_Store
+.vscode/
